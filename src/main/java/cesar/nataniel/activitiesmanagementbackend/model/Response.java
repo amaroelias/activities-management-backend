@@ -1,20 +1,15 @@
 package cesar.nataniel.activitiesmanagementbackend.model;
 
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.Data;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @Entity
 public class Response {
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -27,11 +22,7 @@ public class Response {
     private String userResponse;
     private String expectedResponse;
     private Boolean isCorrect;
-    private LocalDate dateResponse;
+    private Instant dateResponse;
     private String typeOfQuestion;
-
-
-
-
 
 }

@@ -1,10 +1,13 @@
 package cesar.nataniel.activitiesmanagementbackend.controller;
 
+import cesar.nataniel.activitiesmanagementbackend.dto.RequestResponseDTO;
+import cesar.nataniel.activitiesmanagementbackend.mapper.ResponseMapper;
 import cesar.nataniel.activitiesmanagementbackend.model.Response;
 import cesar.nataniel.activitiesmanagementbackend.model.ResponsesStatistics;
 import cesar.nataniel.activitiesmanagementbackend.model.UserStatistics;
 import cesar.nataniel.activitiesmanagementbackend.service.ResponseService;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,19 +25,19 @@ import java.util.List;
 public class ResponseController {
 
     private final ResponseService responseService;
+    private final ResponseMapper responseMapper;
+
     @Autowired
-    public ResponseController(ResponseService responseService) {
+    public ResponseController(ResponseService responseService,  ResponseMapper responseMapper) {
         this.responseService = responseService;
+        this.responseMapper = responseMapper;
     }
-
-
 
     // Endpoint to create a new response
     @PostMapping
-    public void createResponse(@RequestBody Response response) {
-        responseService.createResponse(response);
+    public Response createResponse(@Valid @RequestBody RequestResponseDTO requestResponseDTO) {
+       return responseService.createResponse(this.responseMapper.toEntity(requestResponseDTO));
     }
-
 
     // Endpoint get all responses
     @GetMapping
@@ -42,11 +45,9 @@ public class ResponseController {
             @RequestParam String idApp,
             @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            Pageable pageable)
-    {
-       return responseService.getAllResponse(idApp,startDate,endDate, pageable);
+            Pageable pageable) {
+        return responseService.getAllResponse(idApp, startDate, endDate, pageable);
     }
-
 
     // Endpoint to search responses with phase and activity
     @GetMapping("/getSearchResponse")
@@ -54,12 +55,10 @@ public class ResponseController {
             @RequestParam String idApp,
             @RequestParam String phase,
             @RequestParam String activity,
-            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  startDate,
-            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate)
-    {
-        return responseService.getSearchResponse(idApp,phase,activity,startDate ,endDate);
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return responseService.getSearchResponse(idApp, phase, activity, startDate, endDate);
     }
-
 
     // Endpoint get statistics for a unique question
     @GetMapping("/getStatisticsResponse")
@@ -67,69 +66,61 @@ public class ResponseController {
             @RequestParam String idApp,
             @RequestParam String phase,
             @RequestParam String activity,
-            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  startDate,
-            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate)
-    {
-        return responseService.getStatisticsResponse(idApp,phase,activity,startDate,endDate);
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return responseService.getStatisticsResponse(idApp, phase, activity, startDate, endDate);
     }
-
 
     // Endpoint get statistics for all response
     @GetMapping("/getStatisticsAllResponse")
     public ResponsesStatistics getStatisticsAllResponse(
             @RequestParam String idApp,
-            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  startDate,
-            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate)
-    {
-        return responseService.getStatisticsAllResponse(idApp,startDate,endDate);
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return responseService.getStatisticsAllResponse(idApp, startDate, endDate);
     }
-
 
     // Endpoint to get responses of a unique user
     @GetMapping("/getUniqueUser")
     public List<Response> getResponsesOfUser(
             @RequestParam String userID,
             @RequestParam String idApp,
-            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  startDate,
-            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate)
-    {
-        return responseService.getResponsesOfUser(userID,idApp,startDate,endDate);
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return responseService.getResponsesOfUser(userID, idApp, startDate, endDate);
     }
-
 
     // Endpoint to get statistics of a unique user
     @GetMapping("/getStatisticsUser")
     public UserStatistics getStatisticsUser(
             @RequestParam String userID,
             @RequestParam String idApp,
-            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  startDate,
-            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate)
-    {
-        return responseService.getStatisticsUser(userID,idApp,startDate,endDate);
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return responseService.getStatisticsUser(userID, idApp, startDate, endDate);
     }
-
 
     // Endpoint to get all registered applications
     @GetMapping("/getApplications")
-    public List<String> getApplications(){
+    public List<String> getApplications() {
         return responseService.getApplications();
     }
 
     // Endpoint to get all registered users by idApp
     @GetMapping("/getUsers")
-    public List<String> getUsers(@RequestParam String idApp){
+    public List<String> getUsers(@RequestParam String idApp) {
         return responseService.getUsers(idApp);
     }
 
     // Endpoint to get all registered activities by idApp
     @GetMapping("/getActivity")
-    public List<String> getActivity(@RequestParam String idApp, @RequestParam String phase){
+    public List<String> getActivity(@RequestParam String idApp, @RequestParam String phase) {
         return responseService.getActivity(idApp, phase);
     }
 
     // Endpoint to get all registered phases by idApp
     @GetMapping("/getPhases")
-    public List<String> getPhases(@RequestParam String idApp){
+    public List<String> getPhases(@RequestParam String idApp) {
         return responseService.getPhases(idApp);
     }
 

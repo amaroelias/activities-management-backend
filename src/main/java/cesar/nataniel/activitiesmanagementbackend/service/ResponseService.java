@@ -1,5 +1,7 @@
 package cesar.nataniel.activitiesmanagementbackend.service;
 
+import cesar.nataniel.activitiesmanagementbackend.dto.RequestResponseDTO;
+import cesar.nataniel.activitiesmanagementbackend.mapper.ResponseMapper;
 import cesar.nataniel.activitiesmanagementbackend.model.Response;
 import cesar.nataniel.activitiesmanagementbackend.model.ResponsesStatistics;
 import cesar.nataniel.activitiesmanagementbackend.model.UserStatistics;
@@ -10,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -135,9 +138,9 @@ public class ResponseService {
      *
      * @param response The response to be created.
      */
-    public void createResponse(Response response) {
-        response.setDateResponse(LocalDate.now());
-        responseRepository.save(response);
+    public Response createResponse(Response response) {
+        response.setDateResponse(Instant.now());
+        return responseRepository.save(response);
     }
 
     /**
@@ -176,7 +179,6 @@ public class ResponseService {
         return allResponses;
     }
 
-
     public List<String> getApplications() {
         return responseRepository.findDistinctIdApp();
     }
@@ -192,4 +194,5 @@ public class ResponseService {
     public List<String> getPhases(String idApp) {
         return responseRepository.findDistinctPhasesByIdApp(idApp);
     }
+
 }
