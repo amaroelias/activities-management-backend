@@ -9,11 +9,14 @@ import cesar.nataniel.activitiesmanagementbackend.repository.ResponseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -61,7 +64,9 @@ public class ResponseService {
 
         List<Response> responses;
         if (startDate != null && endDate != null) {
-            responses = responseRepository.findByUserIDAndIdAppAndDateRange(userID, idApp, startDate, endDate);
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            responses = responseRepository.findByUserIDAndIdAppAndDateRange(userID, idApp, startInstant, endInstant);
         } else {
             responses = responseRepository.findByUserIDAndIdApp(userID, idApp);
         }
@@ -84,7 +89,9 @@ public class ResponseService {
         List<Response> responses;
 
         if (startDate != null && endDate != null) {
-            responses = responseRepository.findAllByDateRange(idApp, startDate, endDate);
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            responses = responseRepository.findAllByDateRange(idApp, startInstant, endInstant);
         } else {
             responses = responseRepository.findAllByIdApp(idApp);
         }
@@ -126,7 +133,9 @@ public class ResponseService {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate  endDate) {
         List<Response> searchResponse;
         if (startDate != null && endDate != null) {
-            searchResponse = responseRepository.findByIdAppAndPhaseAndActivityAndDateRange(idApp, phase, activity, startDate, endDate);
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            searchResponse = responseRepository.findByIdAppAndPhaseAndActivityAndDateRange(idApp, phase, activity, startInstant, endInstant);
         } else {
             searchResponse = responseRepository.findByIdAppAndPhaseAndActivity(idApp, phase, activity);
         }
@@ -172,11 +181,118 @@ public class ResponseService {
         Page<Response> allResponses;
 
         if (startDate != null && endDate != null) {
-            allResponses = responseRepository.findAllByDateRange(idApp,startDate, endDate, pageable);
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            allResponses = responseRepository.findAllByDateRange(idApp, startInstant, endInstant, pageable);
         } else {
             allResponses = responseRepository.findAllByIdApp(idApp, pageable);
         }
         return allResponses;
+    }
+
+    /**
+     * Filters responses dynamically based on optional criteria.
+     *
+     * @param idApp The ID of the application.
+     * @param userID Optional ID of the user.
+     * @param phase Optional phase.
+     * @param activity Optional activity.
+     * @param isCorrect Optional correctness flag.
+     * @param typeOfQuestion Optional question type.
+     * @param startDate Optional start date.
+     * @param endDate Optional end date.
+     * @param pageable Pagination options.
+     * @return A page of responses matching the search criteria.
+     */
+    public Page<Response> getFilteredResponses(
+            String idApp,
+            String userID,
+            String phase,
+            String activity,
+            Boolean isCorrect,
+            String typeOfQuestion,
+            LocalDate startDate,
+            LocalDate endDate,
+            Pageable pageable) {
+
+        Specification<Response> spec = Specification.where(
+                (root, query, cb) -> cb.equal(root.get("idApp"), idApp)
+        );
+
+        if (userID != null && !userID.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("userID"), userID));
+        }
+        if (phase != null && !phase.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("phase"), phase));
+        }
+        if (activity != null && !activity.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("activity"), activity));
+        }
+        if (isCorrect != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("isCorrect"), isCorrect));
+        }
+        if (typeOfQuestion != null && !typeOfQuestion.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("typeOfQuestion"), typeOfQuestion));
+        }
+        if (startDate != null && endDate != null) {
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            spec = spec.and((root, query, cb) -> cb.between(root.get("dateResponse"), startInstant, endInstant));
+        }
+
+        return responseRepository.findAll(spec, pageable);
+    }
+
+    /**
+     * Calculates statistics dynamically based on optional filter criteria.
+     *
+     * @param idApp The ID of the application.
+     * @param userID Optional ID of the user.
+     * @param phase Optional phase.
+     * @param activity Optional activity.
+     * @param isCorrect Optional correctness flag.
+     * @param typeOfQuestion Optional question type.
+     * @param startDate Optional start date.
+     * @param endDate Optional end date.
+     * @return Calculated response statistics.
+     */
+    public ResponsesStatistics getStatisticsFiltered(
+            String idApp,
+            String userID,
+            String phase,
+            String activity,
+            Boolean isCorrect,
+            String typeOfQuestion,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        Specification<Response> spec = Specification.where(
+                (root, query, cb) -> cb.equal(root.get("idApp"), idApp)
+        );
+
+        if (userID != null && !userID.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("userID"), userID));
+        }
+        if (phase != null && !phase.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("phase"), phase));
+        }
+        if (activity != null && !activity.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("activity"), activity));
+        }
+        if (isCorrect != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("isCorrect"), isCorrect));
+        }
+        if (typeOfQuestion != null && !typeOfQuestion.trim().isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("typeOfQuestion"), typeOfQuestion));
+        }
+        if (startDate != null && endDate != null) {
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            spec = spec.and((root, query, cb) -> cb.between(root.get("dateResponse"), startInstant, endInstant));
+        }
+
+        List<Response> responses = responseRepository.findAll(spec);
+        return new ResponsesStatistics().calculateStatistics(responses);
     }
 
     public List<String> getApplications() {
@@ -195,4 +311,7 @@ public class ResponseService {
         return responseRepository.findDistinctPhasesByIdApp(idApp);
     }
 
+    public List<String> getTypesOfQuestions(String idApp) {
+        return responseRepository.findDistinctTypeOfQuestionByIdApp(idApp);
+    }
 }

@@ -1,6 +1,6 @@
 package cesar.nataniel.activitiesmanagementbackend.model;
+
 import jakarta.persistence.*;
-import jdk.jfr.Name;
 import lombok.Data;
 
 @Data
@@ -11,7 +11,6 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private long id;
-
 
     @Column(nullable = false)
     private String userID;

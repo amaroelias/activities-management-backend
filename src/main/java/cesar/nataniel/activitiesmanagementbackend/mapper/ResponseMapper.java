@@ -3,14 +3,16 @@ package cesar.nataniel.activitiesmanagementbackend.mapper;
 import cesar.nataniel.activitiesmanagementbackend.dto.RequestResponseDTO;
 import cesar.nataniel.activitiesmanagementbackend.model.Response;
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ResponseMapper {
     private final ModelMapper modelMapper;
 
-    public ResponseMapper() {
-        this.modelMapper = new ModelMapper();
+    @Autowired
+    public ResponseMapper(ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
 
         this.modelMapper.typeMap(RequestResponseDTO.class, Response.class)
                 .addMappings(mapper -> mapper.skip(Response::setId));

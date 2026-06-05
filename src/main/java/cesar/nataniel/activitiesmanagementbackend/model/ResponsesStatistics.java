@@ -28,7 +28,7 @@ public class ResponsesStatistics {
 
         for (Response r: responses){
             responsesStatistics.quantityAllAnswers++;
-            if (r.getIsCorrect()){
+            if (Boolean.TRUE.equals(r.getIsCorrect())){
                 responsesStatistics.quantityCorrectsAnswers++;
             } else{
                 responsesStatistics.quantityWrongsAnswers++;
