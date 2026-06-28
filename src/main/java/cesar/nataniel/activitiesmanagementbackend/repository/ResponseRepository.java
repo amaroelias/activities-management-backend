@@ -1,4 +1,6 @@
 package cesar.nataniel.activitiesmanagementbackend.repository;
+
+import cesar.nataniel.activitiesmanagementbackend.dto.EstatisticasGeraisDTO;
 import cesar.nataniel.activitiesmanagementbackend.model.Response;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,5 +51,39 @@ public interface ResponseRepository extends JpaRepository<Response, Long>, JpaSp
 
     @Query("SELECT DISTINCT r.typeOfQuestion FROM Response r WHERE r.idApp = :idApp ORDER BY r.typeOfQuestion")
     List<String> findDistinctTypeOfQuestionByIdApp(@Param("idApp") String idApp);
+
+    /**
+     * Agrega estatísticas gerais de desempenho por usuário para uma aplicação.
+     * Retorna: usuário, total de respostas e total de corretas.
+     */
+    @Query("""
+            SELECT new cesar.nataniel.activitiesmanagementbackend.dto.EstatisticasGeraisDTO(
+                r.userID,
+                COUNT(r),
+                SUM(CASE WHEN r.isCorrect = true THEN 1 ELSE 0 END)
+            )
+            FROM Response r
+            WHERE r.idApp = :idApp
+            GROUP BY r.userID
+            ORDER BY r.userID
+            """)
+    List<EstatisticasGeraisDTO> findEstatisticasGerais(@Param("idApp") String idApp);
+
+    @Query("""
+            SELECT new cesar.nataniel.activitiesmanagementbackend.dto.EstatisticasGeraisDTO(
+                r.userID,
+                COUNT(r),
+                SUM(CASE WHEN r.isCorrect = true THEN 1 ELSE 0 END)
+            )
+            FROM Response r
+            WHERE r.idApp = :idApp
+              AND r.dateResponse BETWEEN :startDate AND :endDate
+            GROUP BY r.userID
+            ORDER BY r.userID
+            """)
+    List<EstatisticasGeraisDTO> findEstatisticasGeraisAndDateRange(
+            @Param("idApp") String idApp,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
 
 }

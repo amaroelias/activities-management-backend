@@ -1,5 +1,6 @@
 package cesar.nataniel.activitiesmanagementbackend.service;
 
+import cesar.nataniel.activitiesmanagementbackend.dto.EstatisticasGeraisDTO;
 import cesar.nataniel.activitiesmanagementbackend.dto.RequestResponseDTO;
 import cesar.nataniel.activitiesmanagementbackend.mapper.ResponseMapper;
 import cesar.nataniel.activitiesmanagementbackend.model.Response;
@@ -313,5 +314,27 @@ public class ResponseService {
 
     public List<String> getTypesOfQuestions(String idApp) {
         return responseRepository.findDistinctTypeOfQuestionByIdApp(idApp);
+    }
+
+    /**
+     * Retorna estatísticas gerais de desempenho (% de acertos e total de respostas)
+     * para uma aplicação, agrupadas por usuário. Suporta filtro opcional de período.
+     *
+     * @param idApp     ID da aplicação.
+     * @param startDate Data inicial (opcional).
+     * @param endDate   Data final (opcional).
+     * @return Lista de DTOs com usuário, porcentagemCorretas e totalRespostas.
+     */
+    public List<EstatisticasGeraisDTO> getEstatisticasGerais(
+            String idApp,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        if (startDate != null && endDate != null) {
+            Instant startInstant = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endInstant   = endDate.atTime(LocalTime.MAX).atZone(ZoneOffset.UTC).toInstant();
+            return responseRepository.findEstatisticasGeraisAndDateRange(idApp, startInstant, endInstant);
+        }
+        return responseRepository.findEstatisticasGerais(idApp);
     }
 }

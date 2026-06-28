@@ -1,5 +1,6 @@
 package cesar.nataniel.activitiesmanagementbackend.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -13,6 +14,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -22,20 +24,16 @@ import java.util.List;
 public class SecurityConfig {
 
     // Lista de e-mails autorizados para acesso ao sistema
-    private static final List<String> ALLOWED_EMAILS = List.of(
-            "amaro.espirito@dcx.ufpb.br",
-            "ayla@dcx.ufpb.br"
-    );
+    @Value("${ALLOWED_EMAILS}")
+    private List<String> allowedEmails;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // Desabilita CSRF pois a API é stateless (usa tokens JWT)
             .csrf(csrf -> csrf.disable())
             .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
             .authorizeHttpRequests(authorize -> authorize
-                // Protege todas as rotas de /response/** exigindo ROLE_USER
-                .requestMatchers("/response/**").hasRole("USER")
+                .requestMatchers("/response/**", "/api/estatisticas/**").hasRole("USER")
                 .anyRequest().permitAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -45,7 +43,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Conversor customizado para extrair o e-mail do token JWT do Google e
+     * Conversor para extrair o e-mail do token JWT do Google e
      * atribuir 'ROLE_USER' apenas se o e-mail constar na lista permitida.
      */
     @Bean
@@ -54,12 +52,10 @@ public class SecurityConfig {
             @Override
             public AbstractAuthenticationToken convert(Jwt jwt) {
                 String email = jwt.getClaimAsString("email");
-                if (email != null && ALLOWED_EMAILS.contains(email)) {
+                if (email != null && allowedEmails.contains(email)) {
                     Collection<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
                     return new JwtAuthenticationToken(jwt, authorities);
                 }
-                // Retorna token sem permissões, o que fará com que o Spring Security bloqueie
-                // as rotas restritas com HTTP 403 Forbidden.
                 return new JwtAuthenticationToken(jwt, Collections.emptyList());
             }
         };
